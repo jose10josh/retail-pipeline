@@ -1,0 +1,26 @@
+name: "retail_dbt"
+version: "1.0.0"
+config-version: 2
+
+profile: "retail_dbt"
+
+# Dónde viven los modelos
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+seed-paths: ["seeds"]
+
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  retail_dbt:
+    # Capa staging: vistas en dev, tablas en prod
+    staging:
+      +materialized: view # en dev son vistas — más rápido para iterar
+      +schema: staging
+
+    # Capa marts: siempre tablas físicas
+    marts:
+      +materialized: table
+      +schema: marts # escribe en dbt_dev__marts o marts según target
