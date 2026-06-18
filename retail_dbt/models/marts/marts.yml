@@ -1,0 +1,109 @@
+version: 2
+
+models:
+  - name: dim_dates
+    description: "Dimensión de fechas generada para todo el rango del dataset"
+    columns:
+      - name: date_id
+        description: "PK en formato YYYYMMDD"
+        tests:
+          - unique
+          - not_null
+
+  - name: dim_customers
+    description: "Dimensión de clientes del e-commerce Olist"
+    columns:
+      - name: customer_id
+        tests:
+          - unique
+          - not_null
+      - name: state
+        tests:
+          - not_null
+
+  - name: dim_products
+    description: "Dimensión de productos con categoría en inglés"
+    columns:
+      - name: product_id
+        tests:
+          - unique
+          - not_null
+      - name: category_english
+        tests:
+          - not_null
+
+  - name: dim_sellers
+    description: "Dimensión de vendedores"
+    columns:
+      - name: seller_id
+        tests:
+          - unique
+          - not_null
+
+  - name: fct_orders
+    description: >
+      Tabla de hechos central. Granularidad: una fila por ítem dentro
+      de una orden. Incluye métricas de precio en BRL y USD,
+      días de entrega y flag de entrega a tiempo.
+    columns:
+      - name: order_id
+        description: "FK a la orden original"
+        tests:
+          - not_null
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customers')
+              field: customer_id
+      - name: product_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_products')
+              field: product_id
+      - name: seller_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_sellers')
+              field: seller_id
+      - name: purchase_date_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_dates')
+              field: date_id
+      - name: item_price_usd
+        tests:
+          - not_null
+      - name: order_status
+        tests:
+          - accepted_values:
+              values:
+                [
+                  "delivered",
+                  "shipped",
+                  "canceled",
+                  "processing",
+                  "invoiced",
+                  "unavailable",
+                  "approved",
+                  "created",
+                ]
+
+  - name: fct_reviews
+    description: "Tabla de hechos de reseñas. Granularidad: una fila por reseña"
+    columns:
+      - name: review_id
+        tests:
+          - not_null
+      - name: review_score
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 2, 3, 4, 5]
+      - name: sentiment
+        tests:
+          - accepted_values:
+              values: ["positive", "neutral", "negative"]
