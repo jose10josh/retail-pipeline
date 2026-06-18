@@ -22,15 +22,36 @@ jobs:
           python-version: "3.10"
 
       - name: Instalar dependencias
-        run: pip install -r requirements.txt
+        run: |
+          pip install -r requirements.txt
+          pip install dbt-postgres
 
-      - name: Correr pipeline
+      # Configurar profiles.yml para dbt en el servidor
+      - name: Configurar dbt profile
+        run: |
+          mkdir -p ~/.dbt
+          cat > ~/.dbt/profiles.yml << EOF
+          retail_dbt:
+            target: prod
+            outputs:
+              prod:
+                type: postgres
+                host: ${{ secrets.DB_HOST }}
+                port: 5432
+                user: ${{ secrets.DB_USER }}
+                password: ${{ secrets.DB_PASS }}
+                dbname: retail_dw
+                schema: marts
+                threads: 4
+          EOF
+
+      - name: Correr pipeline completo
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python src/run_pipeline.py
 
-      - name: Notificar fallo por email
-        if: failure() # solo se ejecuta si el paso anterior falló
+      - name: Notificar fallo
+        if: failure()
         uses: dawidd6/action-send-mail@v3
         with:
           server_address: smtp.gmail.com
@@ -40,7 +61,5 @@ jobs:
           to: ${{ secrets.ALERT_EMAIL }}
           subject: "❌ Pipeline falló - ${{ github.run_id }}"
           body: |
-            El pipeline de datos falló el ${{ github.event.repository.updated_at }}.
-
-            Revisa los logs en:
+            El pipeline falló. Revisa los logs en:
             ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
