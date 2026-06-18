@@ -1,0 +1,65 @@
+# models/staging/sources.yml
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: "Datos crudos tal cual llegan de las fuentes originales"
+
+    tables:
+      - name: orders
+        description: "Órdenes del e-commerce Olist"
+        columns:
+          - name: order_id
+            description: "Identificador único de la orden"
+            tests:
+              - unique
+              - not_null
+          - name: order_status
+            tests:
+              - accepted_values:
+                  values:
+                    [
+                      "delivered",
+                      "shipped",
+                      "canceled",
+                      "processing",
+                      "invoiced",
+                      "unavailable",
+                      "approved",
+                      "created",
+                    ]
+
+      - name: order_items
+        columns:
+          - name: order_id
+            tests:
+              - not_null
+          - name: price
+            tests:
+              - not_null
+
+      - name: customers
+        columns:
+          - name: customer_id
+            tests:
+              - unique
+              - not_null
+
+      - name: products
+        columns:
+          - name: product_id
+            tests:
+              - unique
+              - not_null
+
+      - name: sellers
+        columns:
+          - name: seller_id
+            tests:
+              - unique
+              - not_null
+
+      - name: order_reviews
+      - name: exchange_rates
+      - name: category_translation
