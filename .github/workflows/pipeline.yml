@@ -1,0 +1,46 @@
+name: Daily Data Pipeline
+
+on:
+  # Corre automáticamente cada día a las 2am UTC (8pm Guatemala)
+  schedule:
+    - cron: "0 2 * * *"
+
+  # También permite correrlo manualmente desde GitHub
+  workflow_dispatch:
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Correr pipeline
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python src/run_pipeline.py
+
+      - name: Notificar fallo por email
+        if: failure() # solo se ejecuta si el paso anterior falló
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 587
+          username: ${{ secrets.EMAIL_USER }}
+          password: ${{ secrets.EMAIL_PASS }}
+          to: ${{ secrets.ALERT_EMAIL }}
+          subject: "❌ Pipeline falló - ${{ github.run_id }}"
+          body: |
+            El pipeline de datos falló el ${{ github.event.repository.updated_at }}.
+
+            Revisa los logs en:
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

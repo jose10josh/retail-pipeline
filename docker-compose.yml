@@ -3,7 +3,7 @@ services:
     image: postgres:16-alpine
     container_name: retail_warehouse
     environment:
-      POSTGRES_USER: warehouse_user
+      POSTGRES_USER: warehouse_user # values used only for local development, in production these should come from secrets
       POSTGRES_PASSWORD: warehouse_pass
       POSTGRES_DB: retail_dw
     ports:
