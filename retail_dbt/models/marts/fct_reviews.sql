@@ -1,4 +1,11 @@
 -- models/marts/fct_reviews.sql
+{{
+    config(
+        materialized='incremental',
+        unique_key='review_id'
+    )
+}}
+
 WITH reviews AS (
     SELECT * FROM {{ source('raw', 'order_reviews') }}
 ),
@@ -32,6 +39,13 @@ final AS (
         END                                        AS has_comment
     FROM reviews r
     JOIN orders o ON r.order_id = o.order_id
+
+    {% if is_incremental() %}
+        WHERE r.review_creation_date::TIMESTAMP > (
+            SELECT MAX(review_creation_date)
+            FROM {{ this }}
+        )
+    {% endif %}
 )
 
 SELECT * FROM final

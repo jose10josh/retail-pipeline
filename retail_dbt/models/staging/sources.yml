@@ -3,6 +3,7 @@ version: 2
 
 sources:
   - name: raw
+    database: retail_dw
     schema: raw
     description: "Datos crudos tal cual llegan de las fuentes originales"
 
